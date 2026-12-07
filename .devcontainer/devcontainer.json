@@ -1,33 +1,66 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the
-// README at: https://github.com/devcontainers/templates/tree/main/src/debian
+// QMK firmware development + Claude Code.
+//
+// Default layout: this repository is a QMK *userspace* (a fork of github.com/qmk/qmk_userspace,
+// holding only your keymaps). The full qmk_firmware tree is cloned into a Docker volume on the
+// first start and kept across rebuilds.
+//
+// Working directly in a fork of qmk_firmware instead? Set QMK_HOME to "${containerWorkspaceFolder}",
+// delete the QMK_USERSPACE line and the "qmk-firmware-..." mount below.
 {
-    "name": "QMK CLI",
-    // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-    "image": "ghcr.io/qmk/qmk_cli",
-    "customizations": {
-        "vscode": {
-            "extensions": [
-                "amodio.toggle-excluded-files",
-                "EditorConfig.EditorConfig",
-                "xaver.clang-format",
-                "llvm-vs-code-extensions.vscode-clangd",
-                "bierner.github-markdown-preview",
-                "donjayamanne.git-extension-pack",
-                "ms-vscode-remote.remote-containers"
-            ]
-        }
-    },
-    "postCreateCommand": "${containerWorkspaceFolder}/.devcontainer/setup.sh ${containerWorkspaceFolder}"
+  "name": "QMK + Claude Code",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": { "USERNAME": "qmk", "USER_UID": "1000", "USER_GID": "1000" }
+  },
+  "remoteUser": "qmk",
+  "updateRemoteUserUID": true,
 
-    // Features to add to the dev container. More info: https://containers.dev/features.
-    // "features": {},
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/anthropics/devcontainer-features/claude-code"
+  ],
 
-    // Use 'forwardPorts' to make a list of ports inside the container available locally.
-    // "forwardPorts": [],
+  "containerEnv": {
+    // Where qmk_firmware lives (overrides the image default of /qmk_firmware).
+    "QMK_HOME": "/home/qmk/qmk_firmware",
+    // Your keymaps (overrides the image default of /qmk_userspace).
+    "QMK_USERSPACE": "${containerWorkspaceFolder}",
+    // Which firmware repo/branch post-create.sh clones. Use your own fork or "develop" if you like.
+    "QMK_FIRMWARE_REPO": "https://github.com/qmk/qmk_firmware.git",
+    "QMK_FIRMWARE_BRANCH": "master",
+    // Keeps ~/.claude AND .claude.json inside the volume, so you stay signed in after rebuilds.
+    "CLAUDE_CONFIG_DIR": "/home/qmk/.claude"
+  },
 
-    // Configure tool-specific properties.
-    // "customizations": {},
+  "mounts": [
+    "source=qmk-firmware-${devcontainerId},target=/home/qmk/qmk_firmware,type=volume",
+    "source=claude-code-config-${devcontainerId},target=/home/qmk/.claude,type=volume"
+  ],
 
-    // Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
-    // "remoteUser": "root"
+  // Optional, Linux hosts only: flash boards from inside the container.
+  // On macOS/Windows build here and flash from the host with QMK Toolbox.
+  // "runArgs": ["--privileged", "-v", "/dev/bus/usb:/dev/bus/usb"],
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "EditorConfig.EditorConfig",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "clangd.path": "/usr/bin/clangd",
+        "clangd.arguments": ["--header-insertion=never", "--query-driver=/opt/qmk/bin/*"],
+        "files.associations": { "*.h": "c", "rules.mk": "makefile", "*.mk": "makefile" },
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
 }
