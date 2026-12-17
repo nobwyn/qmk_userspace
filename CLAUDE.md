@@ -28,3 +28,6 @@ Build output (`.hex`, `.bin`, `.uf2`) goes to the root of this repo.
 - Prefer QMK's documented features (layers, tap dance, combos, `process_record_user`) over custom hacks.
   Check `$QMK_HOME/docs/` for the current API, because QMK APIs change between releases.
 - Flashing is done by me on the host (QMK Toolbox or `qmk flash`). Don't try to flash from the container.
+- Git (commits, branches, pushes) is done by me outside the devcontainer. Don't run git commands
+  that change the repo, and don't suggest committing or mention uncommitted changes.
+  Read-only git (`git diff`, `git log`, `git status`) for inspecting changes is fine.
