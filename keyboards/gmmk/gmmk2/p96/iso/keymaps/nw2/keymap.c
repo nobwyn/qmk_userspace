@@ -58,7 +58,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
   /* _FL: Function layer (hold Fn). Shared by _WIN and _MAC.
    * Fn+W = Windows/Linux mode, Fn+M = Mac mode (saved in EEPROM).
-   * Fn+Esc = QK_BOOT (bootloader, for flashing).
+   * Fn + last key of the top row (right of Print Screen) = QK_BOOT (bootloader, for flashing).
    * Caps Lock key = one-shot Fn: tap it, and the next key uses this layer (e.g. Caps, Up = Page Up).
    * Holding it works like Fn. Real Caps Lock: tap it twice, or Fn+Caps.
    * F-row follows the MacBook Pro: F1/F2 brightness, F3 Mission Control, F4 Spotlight,
@@ -68,7 +68,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
    * Arrows: Fn+Up/Down = Page Up/Down, Fn+Left/Right = Home/End.
    */
 [_FL] = LAYOUT(
-  QK_BOOT,  KC_BRID,  KC_BRIU,  OS_MCTL,  OS_SRCH,  OS_DICT,  OS_DND,   KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  _______,  _______,  _______,  _______,  _______,
+  _______,  KC_BRID,  KC_BRIU,  OS_MCTL,  OS_SRCH,  OS_DICT,  OS_DND,   KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  _______,  _______,  _______,  _______,  QK_BOOT,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  KC_NUM,   _______,  _______,  _______,
   RM_TOGG,  _______,  PDF(_WIN),_______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
   KC_CAPS,  RM_NEXT,  RM_HUEU,  RM_SATU,  RM_VALU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,  _______,  _______,
