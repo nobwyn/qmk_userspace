@@ -23,7 +23,11 @@ enum layers {
     _WIN, // Windows / Linux base layer
     _MAC, // macOS base layer: only the keys that differ from _WIN
     _FL,  // Function layer, shared by both
+    _GLB, // Globe layer: macOS Globe key held (hold Space, Mac mode only)
 };
+
+// Space in Mac mode: tap = space, hold = Globe (timing in config.h).
+#define SPC_GLB LT(_GLB, KC_SPC)
 
 // Fn+F3..F6 keys that do the MacBook action, translated to the active mode (see process_record_user).
 enum custom_keycodes {
@@ -48,6 +52,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   /* _MAC: macOS base layer
    * Transparent keys (_______) fall back to _WIN, so only the differences are listed.
    * Bottom row follows the Mac order: Control, Option, Command | Command, Fn, Option.
+   * Space: tap = space, hold = Globe (see _GLB). In Windows mode it is a plain space.
    */
 [_MAC] = LAYOUT(
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
@@ -55,7 +60,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,  _______,  _______,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
-  KC_LCTL,  KC_LALT,  KC_LGUI,                      _______,                                KC_RGUI,  _______,  KC_RALT,  _______,  _______,  _______,  _______,  _______),
+  KC_LCTL,  KC_LALT,  KC_LGUI,                      SPC_GLB,                                KC_RGUI,  _______,  KC_RALT,  _______,  _______,  _______,  _______,  _______),
 
   /* _FL: Function layer (hold Fn). Shared by _WIN and _MAC.
    * Fn+W = Windows/Linux mode, Fn+M = Mac mode (saved in EEPROM).
@@ -79,12 +84,38 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   RM_TOGG,  _______,  PDF(_WIN),_______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
   KC_CAPS,  RM_NEXT,  RM_HUEU,  RM_SATU,  RM_VALU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,  _______,  _______,
   _______,  _______,  RM_PREV,  RM_HUED,  RM_SATD,  RM_VALD,  RM_SPDD,  _______,  PDF(_MAC),_______,  _______,  _______,  _______,  KC_PGUP,  _______,  _______,  _______,  _______,
+  _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  KC_HOME,  KC_PGDN,  KC_END,   _______,  _______),
+
+  /* _GLB: Globe layer (hold Space in Mac mode).
+   * While it is on, the real macOS Globe key is held down (see layer_state_set_user), so transparent
+   * keys give the native shortcuts: Globe+E emoji, Globe+F full screen, Globe+H desktop, etc.
+   * Only keys that an Apple keyboard itself translates with fn are listed here:
+   *   Backspace = forward Delete, Up/Down = Page Up/Down, Left/Right = Home/End.
+   */
+[_GLB] = LAYOUT(
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  KC_DEL,   _______,  _______,  _______,  _______,
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,  _______,  _______,
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  KC_PGUP,  _______,  _______,  _______,  _______,
   _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  KC_HOME,  KC_PGDN,  KC_END,   _______,  _______)
 };
 // clang-format on
 
 static bool is_mac_mode(void) {
     return get_highest_layer(default_layer_state) == _MAC;
+}
+
+// Holds the macOS Globe key for as long as the _GLB layer is on. QMK has no keycode for it, so the
+// HID usage is sent directly. Needs KEYBOARD_SHARED_EP (rules.mk) to combine with other keys.
+layer_state_t layer_state_set_user(layer_state_t state) {
+    static bool globe_held = false;
+    const bool  globe      = layer_state_cmp(state, _GLB);
+    if (globe != globe_held) {
+        globe_held = globe;
+        host_consumer_send(globe ? AC_NEXT_KEYBOARD_LAYOUT_SELECT : 0);
+    }
+    return state;
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
