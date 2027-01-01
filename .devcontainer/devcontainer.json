@@ -7,7 +7,8 @@
 // Working directly in a fork of qmk_firmware instead? Set QMK_HOME to "${containerWorkspaceFolder}",
 // delete the QMK_USERSPACE line and the "qmk-firmware-..." mount below.
 {
-  "name": "QMK + Claude Code",
+  "name": "QMK dev",
+  "runArgs": ["--name", "qmk-dev"],
   "build": {
     "dockerfile": "Dockerfile",
     "args": { "USERNAME": "qmk", "USER_UID": "1000", "USER_GID": "1000" }
@@ -38,7 +39,7 @@
 
   "mounts": [
     "source=qmk-firmware-${devcontainerId},target=/home/qmk/qmk_firmware,type=volume",
-    "source=claude-code-config-${devcontainerId},target=/home/qmk/.claude,type=volume"
+    "source=claude-code-config,target=/home/qmk/.claude,type=volume"
   ],
 
   // Optional, Linux hosts only: flash boards from inside the container.
