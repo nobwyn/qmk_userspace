@@ -89,16 +89,16 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   /* _GLB: Globe layer (hold Space in Mac mode).
    * While it is on, the real macOS Globe key is held down (see layer_state_set_user), so transparent
    * keys give the native shortcuts: Globe+E emoji, Globe+F full screen, Globe+H desktop, etc.
-   * Only keys that an Apple keyboard itself translates with fn are listed here:
-   *   Backspace = forward Delete, Up/Down = Page Up/Down, Left/Right = Home/End.
+   * Backspace = forward Delete, as on an Apple keyboard.
+   * Arrows stay plain arrows, for window tiling (Globe+Ctrl+arrows). Home/End/Page Up/Down: use Fn.
    */
 [_GLB] = LAYOUT(
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  KC_DEL,   _______,  _______,  _______,  _______,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
   _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,  _______,  _______,
-  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  KC_PGUP,  _______,  _______,  _______,  _______,
-  _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  KC_HOME,  KC_PGDN,  KC_END,   _______,  _______)
+  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+  _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______)
 };
 // clang-format on
 
