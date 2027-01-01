@@ -73,10 +73,11 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
    *   A/Z effect next/prev, S/X hue, D/C saturation, F/V brightness, G/B speed.
    * Arrows: Fn+Up/Down = Page Up/Down, Fn+Left/Right = Home/End.
    *
-   * RGB indicators (see rgb_matrix_indicators_advanced_user; only while RGB lighting is on):
-   *   Caps key cyan  = Fn layer active (held, or one-shot armed by tapping Caps).
-   *   Caps key white = Caps Lock on.
-   *   W or M blinks green for a second when the OS mode is selected, and at power-up.
+   * RGB indicators (see rgb_matrix_indicators_advanced_user; only while RGB lighting is on).
+   * They use the current RGB color (Fn+S/X, Fn+D/C):
+   *   Fn key lit at full brightness = Fn layer active (held, or one-shot armed by tapping Caps).
+   *   Caps key blinks slowly = Caps Lock on.
+   *   W or M blinks for a second when the OS mode is selected, and at power-up.
    */
 [_FL] = LAYOUT(
   _______,  KC_BRID,  KC_BRIU,  OS_MCTL,  OS_SRCH,  OS_DICT,  OS_DND,   KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  _______,  _______,  _______,  _______,  QK_BOOT,
@@ -155,9 +156,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
 #define INDICATOR_MIN_VAL 96     // indicators stay visible even when the backlight is dimmed
 #define MODE_FLASH_MS 1200       // how long W/M blinks after an OS mode change
-#define MODE_FLASH_PERIOD_MS 200 // on/off time of one blink
+#define BLINK_FAST_MS 200        // on/off time of one blink: OS mode change
+#define BLINK_SLOW_MS 600        // same, for Caps Lock
 
 static uint8_t  caps_led       = NO_LED; // LED indices, found at startup from the _WIN layer
+static uint8_t  fn_led         = NO_LED;
 static uint8_t  win_led        = NO_LED;
 static uint8_t  mac_led        = NO_LED;
 static uint8_t  mode_flash_led = NO_LED; // W or M while it is blinking
@@ -177,6 +180,7 @@ static uint8_t find_led(uint8_t layer, uint16_t keycode) {
 
 void keyboard_post_init_user(void) {
     caps_led = find_led(_WIN, OSL(_FL));
+    fn_led   = find_led(_WIN, MO(_FL));
     win_led  = find_led(_WIN, KC_W);
     mac_led  = find_led(_WIN, KC_M);
     // The default layer was restored from EEPROM before this ran, so start the power-up blink here.
@@ -191,24 +195,32 @@ layer_state_t default_layer_state_set_user(layer_state_t state) {
     return state;
 }
 
-static void set_indicator(uint8_t led, uint8_t led_min, uint8_t led_max, uint8_t hue, uint8_t sat) {
+// Lights an LED in the current RGB color, at brightness `val`.
+static void set_indicator(uint8_t led, uint8_t led_min, uint8_t led_max, uint8_t val) {
     if (led == NO_LED || led < led_min || led >= led_max) {
         return;
     }
-    uint8_t val = MAX(rgb_matrix_get_val(), INDICATOR_MIN_VAL);
-    if (val > RGB_MATRIX_MAXIMUM_BRIGHTNESS) {
-        val = RGB_MATRIX_MAXIMUM_BRIGHTNESS;
-    }
-    rgb_t rgb = hsv_to_rgb((hsv_t){hue, sat, val});
+    hsv_t hsv = rgb_matrix_get_hsv();
+    hsv.v     = MIN(val, RGB_MATRIX_MAXIMUM_BRIGHTNESS);
+    rgb_t rgb = hsv_to_rgb(hsv);
     rgb_matrix_set_color(led, rgb.r, rgb.g, rgb.b);
 }
 
+// Blinks an LED between the current RGB color and off. `elapsed` is the time since the blink started.
+static void blink_indicator(uint8_t led, uint8_t led_min, uint8_t led_max, uint32_t elapsed, uint16_t period) {
+    const bool on = (elapsed / period) % 2 == 0;
+    set_indicator(led, led_min, led_max, on ? MAX(rgb_matrix_get_val(), INDICATOR_MIN_VAL) : 0);
+}
+
 bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
-    // Caps key: Fn layer (held or one-shot) wins over Caps Lock, as it's the shorter-lived state.
+    // Fn key: lit while the Fn layer is active (held, or one-shot armed by tapping Caps).
     if (layer_state_is(_FL)) {
-        set_indicator(caps_led, led_min, led_max, 128, 255); // cyan
-    } else if (host_keyboard_led_state().caps_lock) {
-        set_indicator(caps_led, led_min, led_max, 0, 0); // white
+        set_indicator(fn_led, led_min, led_max, RGB_MATRIX_MAXIMUM_BRIGHTNESS);
+    }
+
+    // Caps key: blinks while Caps Lock is on.
+    if (host_keyboard_led_state().caps_lock) {
+        blink_indicator(caps_led, led_min, led_max, timer_read32(), BLINK_SLOW_MS);
     }
 
     // W / M blink after an OS mode change.
@@ -216,8 +228,8 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
         uint16_t elapsed = timer_elapsed(mode_flash_timer);
         if (elapsed >= MODE_FLASH_MS) {
             mode_flash_led = NO_LED;
-        } else if ((elapsed / MODE_FLASH_PERIOD_MS) % 2 == 0) {
-            set_indicator(mode_flash_led, led_min, led_max, 85, 255); // green
+        } else {
+            blink_indicator(mode_flash_led, led_min, led_max, elapsed, BLINK_FAST_MS);
         }
     }
     return false;
