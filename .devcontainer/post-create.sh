@@ -11,7 +11,7 @@ echo "==> QMK_HOME=$QMK_HOME"
 echo "==> QMK_USERSPACE=$WS"
 
 # Volumes can come up root-owned on some Docker setups; make sure we own the mount points.
-for d in "$QMK_HOME" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; do
+for d in "$QMK_HOME" "${KEYCHRON_QMK_HOME:-$HOME/keychron_qmk}" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; do
   [ -d "$d" ] || mkdir -p "$d"
   if [ "$(stat -c %u "$d")" != "$(id -u)" ]; then
     sudo chown "$(id -u):$(id -g)" "$d"
@@ -33,6 +33,13 @@ fi
 echo "==> Updating submodules (ChibiOS, LUFA, ...)"
 ( cd "$QMK_HOME" && qmk git-submodule )
 
+# Keychron's QMK fork, needed only for the V1 8K. The rest works without it, so don't fail here.
+if [ -f "$WS/keychron_fork/build.sh" ]; then
+  echo "==> Keychron QMK fork"
+  bash "$WS/keychron_fork/build.sh" --setup \
+    || echo "!!  Could not download Keychron's fork. keychron_fork/build.sh will try again."
+fi
+
 # Mirror the env vars into qmk's own config, so plain `qmk` works even in shells
 # that didn't get the container env (e.g. `docker exec`).
 qmk config user.qmk_home="$QMK_HOME" >/dev/null
@@ -53,5 +60,6 @@ cat <<'EOF'
 QMK dev container ready.
   Build:        qmk compile -kb <keyboard> -km <keymap>
   Build all:    qmk userspace-compile
+  Keychron V1:  keychron_fork/build.sh
   Claude Code:  run `claude` in this terminal (first run asks you to sign in)
 EOF

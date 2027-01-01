@@ -33,12 +33,15 @@
     // Which firmware repo/branch post-create.sh clones. Use your own fork or "develop" if you like.
     "QMK_FIRMWARE_REPO": "https://github.com/qmk/qmk_firmware.git",
     "QMK_FIRMWARE_BRANCH": "master",
+    // Keychron's QMK fork, for the V1 8K. Downloaded by keychron_fork/build.sh, which also pins its version.
+    "KEYCHRON_QMK_HOME": "/home/qmk/keychron_qmk",
     // Keeps ~/.claude AND .claude.json inside the volume, so you stay signed in after rebuilds.
     "CLAUDE_CONFIG_DIR": "/home/qmk/.claude"
   },
 
   "mounts": [
     "source=qmk-firmware-${devcontainerId},target=/home/qmk/qmk_firmware,type=volume",
+    "source=keychron-qmk-${devcontainerId},target=/home/qmk/keychron_qmk,type=volume",
     "source=claude-code-config,target=/home/qmk/.claude,type=volume"
   ],
 
